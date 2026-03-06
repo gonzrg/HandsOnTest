@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="cards">
+  <article>
+    <h3>Inventario total (unidades)</h3>
+    <p>{{ metrics.total_stock }}</p>
+  </article>
+  <article>
+    <h3>Capital en inventario</h3>
+    <p>${{ '%.2f'|format(metrics.inventory_cost) }}</p>
+  </article>
+  <article>
+    <h3>Ventas acumuladas</h3>
+    <p>${{ '%.2f'|format(metrics.total_sales) }}</p>
+  </article>
+  <article>
+    <h3>Utilidad bruta</h3>
+    <p>${{ '%.2f'|format(metrics.total_profit) }}</p>
+  </article>
+  <article>
+    <h3>Pedidos pendientes</h3>
+    <p>{{ metrics.pending_orders }}</p>
+  </article>
+</section>
+
+<section class="grid">
+  <div>
+    <h2>Agregar reloj al inventario</h2>
+    <form method="post" action="/products" class="form-grid">
+      <input name="name" placeholder="Nombre" required />
+      <input name="sku" placeholder="SKU" required />
+      <input name="brand" placeholder="Marca" />
+      <input type="number" step="0.01" name="cost_price" placeholder="Costo" required />
+      <input type="number" step="0.01" name="sale_price" placeholder="Precio venta" required />
+      <input type="number" name="stock" placeholder="Stock" min="0" required />
+      <button type="submit">Guardar reloj</button>
+    </form>
+  </div>
+
+  <div>
+    <h2>Registrar pedido (Instagram/WhatsApp)</h2>
+    <form method="post" action="/orders" class="form-grid">
+      <select name="channel" required>
+        <option value="instagram">Instagram</option>
+        <option value="whatsapp">WhatsApp</option>
+      </select>
+      <input name="customer_name" placeholder="Cliente" required />
+      <input name="customer_contact" placeholder="Contacto" />
+      <select name="product_id" required>
+        {% for product in products %}
+        <option value="{{ product.id }}">{{ product.name }} ({{ product.sku }})</option>
+        {% endfor %}
+      </select>
+      <input type="number" name="quantity" min="1" placeholder="Cantidad" required />
+      <input name="notes" placeholder="Notas" />
+      <button type="submit">Registrar pedido</button>
+    </form>
+  </div>
+
+  <div>
+    <h2>Registrar venta directa</h2>
+    <form method="post" action="/sales" class="form-grid">
+      <select name="channel" required>
+        <option value="instagram">Instagram</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="web">Web</option>
+      </select>
+      <select name="product_id" required>
+        {% for product in products %}
+        <option value="{{ product.id }}">{{ product.name }} (stock: {{ product.stock }})</option>
+        {% endfor %}
+      </select>
+      <input type="number" name="quantity" min="1" placeholder="Cantidad" required />
+      <input type="number" step="0.01" name="unit_sale_price" placeholder="Precio unitario (opcional)" />
+      <input name="notes" placeholder="Notas" />
+      <button type="submit">Registrar venta</button>
+    </form>
+  </div>
+</section>
+
+<section>
+  <h2>Inventario actual</h2>
+  <table>
+    <thead><tr><th>SKU</th><th>Producto</th><th>Costo</th><th>Precio</th><th>Stock</th></tr></thead>
+    <tbody>
+      {% for product in products %}
+      <tr>
+        <td>{{ product.sku }}</td>
+        <td>{{ product.name }}</td>
+        <td>${{ '%.2f'|format(product.cost_price) }}</td>
+        <td>${{ '%.2f'|format(product.sale_price) }}</td>
+        <td>{{ product.stock }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Pedidos</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Canal</th><th>Cliente</th><th>Producto</th><th>Cantidad</th><th>Estado</th><th>Acción</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td>#{{ order.id }}</td>
+        <td>{{ order.channel }}</td>
+        <td>{{ order.customer_name }}</td>
+        <td>{{ order.product_name }}</td>
+        <td>{{ order.quantity }}</td>
+        <td>{{ order.status }}</td>
+        <td>
+          {% if order.status == 'pendiente' %}
+          <form method="post" action="/orders/{{ order.id }}/complete">
+            <button type="submit">Completar</button>
+          </form>
+          {% else %}
+          ✅
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Ventas registradas</h2>
+  <table>
+    <thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Canal</th><th>Total</th><th>Utilidad</th></tr></thead>
+    <tbody>
+      {% for sale in sales %}
+      <tr>
+        <td>{{ sale.sale_date }}</td>
+        <td>{{ sale.product_name }}</td>
+        <td>{{ sale.quantity }}</td>
+        <td>{{ sale.channel }}</td>
+        <td>${{ '%.2f'|format(sale.quantity * sale.unit_sale_price) }}</td>
+        <td>${{ '%.2f'|format(sale.gross_profit) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
